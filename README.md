@@ -41,6 +41,8 @@ or
 ```crystal
 require "crgram"
 
+BOT_TOKEN = "BOT_TOKEN"
+
 module MyBot
   include Crgram
 
