@@ -15,12 +15,22 @@ module Crgram
   end
 
   class WebhookOptions
-    include JSON::Serializable
     property port : Int32
     property payload : SetWebhookPayload
 
-    def initialize(url, @port = 443)
+    def initialize(
+      url,
+      @port = 443,
+      certificate = nil,
+      ip_address = nil,
+      max_connections = nil,
+      secret_token = nil,
+    )
       @payload = SetWebhookPayload.new(url)
+      @payload.certificate = certificate
+      @payload.ip_address = ip_address
+      @payload.max_connections = max_connections
+      @payload.secret_token = secret_token
     end
   end
 

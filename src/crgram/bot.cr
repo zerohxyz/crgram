@@ -1,10 +1,22 @@
 module Crgram
   class Bot < AbstractBot
     private getter client : Client
-    private getter webhook_options : WebhookOptions?
+    private getter options : WebhookOptions | LongpollOptions | Nil
+    private getter allowed_updates : Array(String)?
+    private getter drop_pending_updates : Bool?
 
-    def initialize(@token : String, @webhook_options = nil)
-      @client = Client.new(@token)
+    def initialize(@token : String, @allowed_updates : Array(String)? = nil, @drop_pending_updates = nil, @options = nil)
+      @client = Client.new(token)
+      if cur_options = options
+        if cur_options.is_a?(WebhookOptions)
+          if allowed_updates
+            cur_options.payload.allowed_updates = allowed_updates
+          end
+          if drop_pending_updates
+            cur_options.payload.drop_pending_updates = drop_pending_updates
+          end
+        end
+      end
     end
 
     include Crgram::Core::Events
@@ -99,34 +111,45 @@ module Crgram
     include Crgram::Helpers::Longpoll
 
     def start
-      if webhook_options = @webhook_options
-        server = HTTP::Server.new do |context|
-          if context.request.method == "POST" && context.request.path == "/"
-            body = context.request.body.not_nil!
-            update = Update.from_json(body)
-            ctx = Core::Context.new(self, true, context)
-            handle_update(update, ctx)
-            unless ctx.@replied
-              context.response.content_type = "text/plain"
-              context.response.print "OK"
+      if options = @options
+        if options.is_a?(WebhookOptions)
+          server = HTTP::Server.new do |context|
+            if context.request.method == "POST" && context.request.path == "/"
+              body = context.request.body.not_nil!
+              update = Update.from_json(body)
+              ctx = Core::Context.new(self, true, context)
+              handle_update(update, ctx)
+              unless ctx.@replied
+                context.response.content_type = "text/plain"
+                context.response.print "OK"
+              end
+            else
+              context.response.status_code = 404
             end
+          end
+
+          if set_webhook(options.payload)
+            puts "Webhook registered successfully"
+            port = options.port
+            address = server.bind_tcp "0.0.0.0", port
+            puts "Webhook server listening on port #{port}"
+            puts "Allowed Updates : #{allowed_updates.nil? ? "default" : allowed_updates}"
+            puts "drop_pending_updates = true}" if drop_pending_updates
+            server.listen
           else
-            context.response.status_code = 404
+            puts "Webhook registration failed"
+            server.close
+          end
+        else
+          puts "Started polling"
+          puts "Allowed Updates : #{allowed_updates.nil? ? "default" : allowed_updates}"
+          puts "drop_pending_updates = true}" if drop_pending_updates
+          if options.is_a?(LongpollOptions)
+            long_poll(options)
+          else
+            long_poll(LongpollOptions.new)
           end
         end
-
-        if set_webhook(webhook_options.payload)
-          puts "Webhook registered successfully"
-          port = webhook_options.port
-          address = server.bind_tcp "0.0.0.0", port
-          puts "Webhook server listening on port #{port}"
-          server.listen
-        else
-          puts "Webhook registration failed"
-          server.close
-        end
-      else
-        long_poll
       end
     end
     #
