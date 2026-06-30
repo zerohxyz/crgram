@@ -58,10 +58,43 @@ module MyBot
 end
 ```
 
-For webhook implementation create bot with webhook options
+### For webhook implementation create bot with webhook options
+
+- `url` (required)
+- `port` (defaults to 443) port on which the server listens
+- `certificate`
+- `ip_address`
+- `max_connections`
+- `secret_token`
 
 ```crystal
-  bot = Crgram::Bot.new(BOT_TOKEN, Crgram::WebhookOptions.new("URL"))
+# minimal
+bot = Crgram::Bot.new(BOT_TOKEN, options: Crgram::WebhookOptions.new("URL"))
+# with custom port
+bot = Crgram::Bot.new(BOT_TOKEN, options: Crgram::WebhookOptions.new("URL", port: 8888))
+```
+
+### For long polling, pass either long-poll options or no options at all
+
+   - `limit`
+   - `timeout`
+
+```crystal
+# both limit and timeout have default values 100 and 30
+bot = Crgram::Bot.new(BOT_TOKEN, options: Crgram::LongpollOptions.new(limit: 20, timeout: 30))
+```
+
+### Other options (For both webhook and longpolling)
+
+   - `allowed_updates`
+   - `drop_pending_updates`
+
+```crystal
+bot = Bot.new(
+  token: BOT_TOKEN,
+  allowed_updates: ["message", "callback_query", "chat_member", "message_reaction", "message_reaction_count"],
+  drop_pending_updates: true
+)
 ```
 
 ## Handlers
@@ -127,10 +160,10 @@ end
 
 * `on_command_msg`
 ```crystal
-  bot.on_command_msg do |msg, ctx, cmd, args|
-      # cmd is string ,eg: start
-      # args is array of string
-  end
+bot.on_command_msg do |msg, ctx, cmd, args|
+  # cmd is string ,eg: start
+  # args is array of string
+end
 ````
 
 ## Contributing
