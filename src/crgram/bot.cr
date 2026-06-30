@@ -143,7 +143,7 @@ module Crgram
         else
           puts "Started polling"
           puts "Allowed Updates : #{allowed_updates.nil? ? "default" : allowed_updates}"
-          puts "drop_pending_updates = true}" if drop_pending_updates
+          puts "drop_pending_updates = true" if drop_pending_updates
           if options.is_a?(LongpollOptions)
             long_poll(options)
           else
